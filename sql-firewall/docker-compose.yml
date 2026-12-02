@@ -1,0 +1,23 @@
+# Oracle SQL Firewall lab: Oracle Database Free (currently 26ai), public image only.
+# run.sh also starts short-lived client containers from the same image (hostnames appsrv2, appsrv3, ...) on this
+# compose network, to connect as the application from "another server".
+services:
+  oracle:
+    image: gvenzl/oracle-free:latest
+    container_name: ora-sql-firewall-lab
+    hostname: dbhost
+    environment:
+      ORACLE_PASSWORD: Lab_Passw0rd1
+    ports:
+      - "${LAB_PORT:-1521}:1521"
+    volumes:
+      - ora-sql-firewall-data:/opt/oracle/oradata
+    healthcheck:
+      test: ["CMD", "healthcheck.sh"]
+      interval: 10s
+      timeout: 5s
+      retries: 40
+      start_period: 30s
+
+volumes:
+  ora-sql-firewall-data:
