@@ -1,0 +1,23 @@
+# Connection storm lab (ORA-00020 / ORA-12516): Oracle Database Free (currently 26ai), public image only.
+# run.sh opens the "application" connections from short-lived client containers on this compose network
+# (the same image, used only for its SQL*Plus client), so the database host's own limits aren't touched.
+services:
+  oracle:
+    image: gvenzl/oracle-free:latest
+    container_name: ora-connection-storm-lab
+    hostname: dbhost
+    environment:
+      ORACLE_PASSWORD: Lab_Passw0rd1
+    ports:
+      - "${LAB_PORT:-1521}:1521"
+    volumes:
+      - ora-connection-storm-data:/opt/oracle/oradata
+    healthcheck:
+      test: ["CMD", "healthcheck.sh"]
+      interval: 10s
+      timeout: 5s
+      retries: 40
+      start_period: 30s
+
+volumes:
+  ora-connection-storm-data:
