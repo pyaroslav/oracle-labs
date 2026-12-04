@@ -1,0 +1,36 @@
+# Auth-protocol lab (ORA-28040 / ORA-01017 after moving to 23ai/26ai): public images only.
+#   oracle  : Oracle Database Free (currently 26ai), the "new" database.
+#   legacy  : Oracle Database 11g XE (11.2.0.2). Two jobs: its SQL*Plus is the old client, and it is the old source
+#             database for the Data Pump and database-link drills.
+# run.sh adds the JDBC clients: a Java 8 container (eclipse-temurin:8-jre) with the 11.2.0.4 and 19.24 thin drivers,
+# downloaded from Maven Central at run time and checked against their SHA-256.
+services:
+  oracle:
+    image: gvenzl/oracle-free:latest
+    container_name: ora-auth-protocol-lab
+    hostname: dbhost
+    environment:
+      ORACLE_PASSWORD: Lab_Passw0rd1
+      APP_USER: app
+      APP_USER_PASSWORD: App_Passw0rd1
+    ports:
+      - "${LAB_PORT:-1521}:1521"
+    volumes:
+      - ora-auth-protocol-data:/opt/oracle/oradata
+    healthcheck:
+      test: ["CMD", "healthcheck.sh"]
+      interval: 10s
+      timeout: 5s
+      retries: 40
+      start_period: 30s
+
+  legacy:
+    image: gvenzl/oracle-xe:11
+    container_name: ora-auth-protocol-legacy
+    hostname: legacydb
+    shm_size: 1g
+    environment:
+      ORACLE_PASSWORD: Lab_Passw0rd1
+
+volumes:
+  ora-auth-protocol-data:
