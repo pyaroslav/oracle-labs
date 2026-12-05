@@ -1,0 +1,23 @@
+# Oracle JSON duality lab: Oracle Database Free (currently 26ai) with an APP schema that has two tables (ORDERS,
+# ORDER_LINES) and JSON-relational duality views over them. Public image only.
+services:
+  oracle:
+    image: gvenzl/oracle-free:latest
+    container_name: ora-json-duality-lab
+    environment:
+      ORACLE_PASSWORD: Lab_Passw0rd1
+      APP_USER: app
+      APP_USER_PASSWORD: App_Passw0rd1
+    ports:
+      - "${LAB_PORT:-1521}:1521"
+    volumes:
+      - ora-json-duality-data:/opt/oracle/oradata
+    healthcheck:
+      test: ["CMD", "healthcheck.sh"]
+      interval: 10s
+      timeout: 5s
+      retries: 40
+      start_period: 30s
+
+volumes:
+  ora-json-duality-data:
