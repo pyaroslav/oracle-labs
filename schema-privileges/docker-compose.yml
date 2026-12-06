@@ -1,0 +1,21 @@
+# Oracle schema privileges lab: Oracle Database Free (currently 26ai) with an HR schema, readers APP and REPORTING,
+# and GRANT ... ANY ... ON SCHEMA against per-object grants. Public image only.
+services:
+  oracle:
+    image: gvenzl/oracle-free:latest
+    container_name: ora-schema-privs-lab
+    environment:
+      ORACLE_PASSWORD: Lab_Passw0rd1
+    ports:
+      - "${LAB_PORT:-1521}:1521"
+    volumes:
+      - ora-schema-privs-data:/opt/oracle/oradata
+    healthcheck:
+      test: ["CMD", "healthcheck.sh"]
+      interval: 10s
+      timeout: 5s
+      retries: 40
+      start_period: 30s
+
+volumes:
+  ora-schema-privs-data:
