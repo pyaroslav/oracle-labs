@@ -9,7 +9,8 @@
 #   the CDB value, no SQLNET.EXPIRE_TIME in the server's sqlnet.ora, no APP sessions, no client containers.
 #
 #   STORM  : 150 logins at once, each holding its session 15 s. Asserted: some fail; the failures are ORA-12516 and
-#            ORA-12537 (no client sees ORA-00020); ORA-00020 is in the alert log or the trace files.
+#            ORA-12537 (no client sees ORA-00020); when any client got ORA-12537, ORA-00020 is in the alert log or
+#            the trace files.
 #   DBA    : the instance is full (an app server with 150 idle connections). Asserted: SYSTEM through the listener is
 #            refused; a local SYSDBA login still gets in; a further local SYSDBA login gets ORA-00020; sqlplus -prelim
 #            connects.
@@ -156,9 +157,15 @@ cmd_storm() {
   printf '%s\n' "$r" | grep -q 'ORA-00020' && die "a client saw ORA-00020"
   printf '%s\n' "$r" | awk '$2 != "CONNECTED"' | grep -qv 'ORA-12516\|ORA-12537' && die "unexpected client errors: $f"
   ok "$n of 150 got in; the rest failed with $f(no client saw ORA-00020)"
+  # ORA-12516 is the listener refusing before any server process starts; only a login that got a process past the
+  # limit (the client sees ORA-12537) leaves ORA-00020 on the database side. Which of the two a burst gets is timing.
   t=$(traces_with 'ORA-00020')
-  [ $(( $(alert_count 'ORA-00020') - a0 + t )) -gt 0 ] || die "no ORA-00020 in the alert log or the trace files"
-  ok "ORA-00020 on the database side: $(( $(alert_count 'ORA-00020') - a0 )) new alert log line(s) (at most one a minute), $t trace file(s)"
+  if [ "$(count_of "$r" ORA-12537)" -gt 0 ]; then
+    [ $(( $(alert_count 'ORA-00020') - a0 + t )) -gt 0 ] || die "clients got ORA-12537 but no ORA-00020 in the alert log or the trace files"
+    ok "ORA-00020 on the database side: $(( $(alert_count 'ORA-00020') - a0 )) new alert log line(s) (at most one a minute), $t trace file(s)"
+  else
+    ok "every refusal was the listener's ORA-12516 this time, so no server process hit the limit (no ORA-00020 expected)"
+  fi
 }
 
 cmd_dba() {
@@ -167,6 +174,8 @@ cmd_dba() {
   pool appsrv1 150; pool_settle appsrv1 150
   echo "   appsrv1 (150 connections): $(pool_result appsrv1 | tr -s ' \n' ' ')   processes now $(procs)"
   local o
+  # make LREG send the listener the current load now, so it isn't working from a count a few seconds old
+  printf 'alter system register;\n' | sys >/dev/null; sleep 3
   o=$(printf "set heading off feedback off\nselect 'SYSTEM_IN' from dual;\nexit\n" |
       docker exec -i "$C" sqlplus -s -L "system/Lab_Passw0rd1@localhost:1521/FREEPDB1" 2>&1 | grep -o -m1 'SYSTEM_IN\|ORA-[0-9]*' || true)
   [ "$o" != "SYSTEM_IN" ] || die "SYSTEM got in through the listener"

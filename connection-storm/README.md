@@ -18,7 +18,7 @@ database.
 
 | drill | case | asserted |
 | --- | --- | --- |
-| `storm` | 150 logins at once, each holding its session 15 s | some fail; the failures are `ORA-12516` / `ORA-12537`; no client sees `ORA-00020`; the alert log gets `ORA-00020` |
+| `storm` | 150 logins at once, each holding its session 15 s | some fail; the failures are `ORA-12516` / `ORA-12537`; no client sees `ORA-00020`; when a client got `ORA-12537`, the alert log or a trace file has `ORA-00020` (a burst the listener refuses entirely with `ORA-12516` never reaches the limit) |
 | `dba` | the instance is full | `SYSTEM` through the listener is refused; a local SYSDBA login still gets in; further local SYSDBA logins get `ORA-00020`; `sqlplus -prelim` connects |
 | `raise` | raise `PROCESSES` | `ALTER SYSTEM SET processes` fails with `ORA-02095` at 300, 200 and 150, although `V$PARAMETER` says `IMMEDIATE`; `SCOPE = SPFILE` + restart gives 300 (`SESSIONS` 472); the same storm then gets 150 of 150 in |
 | `ghosts` | an app server with 80 idle connections crashes and restarts | all 80 sessions are still there a minute later; the restarted app server gets fewer than 80; `KILL SESSION ... IMMEDIATE` on only the pre-crash sessions frees their processes and leaves the live ones; a normal stop (host still up) then removes the live sessions at once |
