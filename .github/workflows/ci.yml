@@ -36,3 +36,36 @@ jobs:
         run: |
           docker logs ora-${{ matrix.lab }}-lab 2>&1 | tail -120
           docker logs connect-${{ matrix.lab }}-lab 2>&1 | grep -E 'ERROR|WARN|Caused by' | tail -60 || true
+
+  # The two no-Docker labs (written scenarios + grade.sh self-check): the answer key prints, each scenario has a file,
+  # six right answers score 6/6 and six wrong ones 0/6.
+  self-check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - lab: migration-methods
+            answers: "data guard|xtts|data pump|data guard|goldengate|data pump"
+          - lab: patching
+            answers: "run datapatch|RUR is discontinued|apply the latest RU|nothing, it is healthy|finish the rolling patch on node2|re-run datapatch"
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Check the ${{ matrix.lab }} self-check
+        working-directory: ${{ matrix.lab }}
+        env:
+          ANSWERS: ${{ matrix.answers }}
+        run: |
+          set -euo pipefail
+          test -f README.md && test -f ANSWERS.md && test -f exercises.md
+          n=$(./grade.sh --show | grep -c -- ' -> ')
+          [ "$n" -eq "$(ls scenarios/*.md | wc -l)" ] || { echo "answer key has $n entries, scenarios/ has $(ls scenarios/*.md | wc -l) files"; exit 1; }
+          echo "answer key: $n scenarios"
+          right=$(printf '%s\n' "$ANSWERS" | tr '|' '\n' | ./grade.sh | grep '^Score:')
+          echo "right answers -> $right"
+          [ "$right" = "Score: $n / $n" ]
+          wrong=$(for _ in $(seq "$n"); do echo xyzzy; done | ./grade.sh | grep '^Score:')
+          echo "wrong answers -> $wrong"
+          [ "$wrong" = "Score: 0 / $n" ]
