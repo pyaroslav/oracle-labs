@@ -1,0 +1,22 @@
+# Block corruption lab: ORA-01578 / ORA-26040 on Oracle AI Database 26ai Free.
+# A block damaged on disk, a backup that refuses to run, and a NOLOGGING load that an RMAN restore can't bring back.
+# Companion to the post on ORA-01578 and NOLOGGING.
+services:
+  oracle:
+    image: gvenzl/oracle-free:latest
+    container_name: ora-block-corruption-lab
+    environment:
+      ORACLE_PASSWORD: Lab_Passw0rd1
+    ports:
+      - "${LAB_PORT:-1521}:1521"
+    volumes:
+      - ora-block-corruption-data:/opt/oracle/oradata
+    healthcheck:
+      test: ["CMD", "healthcheck.sh"]
+      interval: 10s
+      timeout: 5s
+      retries: 40
+      start_period: 30s
+
+volumes:
+  ora-block-corruption-data:
