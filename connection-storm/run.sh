@@ -138,8 +138,10 @@ reset() {
   [ "$(pdb_val "select value from v\$parameter where name = 'sessions';")" = "$cdb" ] || die "PDB SESSIONS not reset"
   kill_app_sessions
   # killed sessions can hold their process a while longer: wait until only a few foreground processes are left
-  for _ in $(seq 1 60); do [ "$(fg_procs)" -le 10 ] && return 0; sleep 2; done
-  die "foreground processes didn't drop: $(fg_procs)"
+  for _ in $(seq 1 60); do [ "$(fg_procs)" -le 10 ] && break; sleep 2; done
+  [ "$(fg_procs)" -le 10 ] || die "foreground processes didn't drop: $(fg_procs)"
+  # the listener may still be refusing logins on the count from the previous drill: have LREG send the current one
+  printf 'alter system register;\n' | sys >/dev/null; sleep 3
 }
 
 cmd_up() { docker compose up -d; wait_healthy; reset; }
@@ -171,11 +173,15 @@ cmd_storm() {
 cmd_dba() {
   echo "== DBA: the instance is full; who can still log in?"
   reset
-  pool appsrv1 150; pool_settle appsrv1 150
-  echo "   appsrv1 (150 connections): $(pool_result appsrv1 | tr -s ' \n' ' ')   processes now $(procs)"
-  local o
-  # make LREG send the listener the current load now, so it isn't working from a count a few seconds old
-  printf 'alter system register;\n' | sys >/dev/null; sleep 3
+  # one pool normally fills it; if the listener refused early on an old count, refresh the count and add another pool
+  local o k
+  for k in 1 2 3 4; do
+    pool "appsrv$k" 150; pool_settle "appsrv$k" 150
+    echo "   appsrv$k (150 connections): $(pool_result "appsrv$k" | tr -s ' \n' ' ')   processes now $(procs)"
+    printf 'alter system register;\n' | sys >/dev/null; sleep 3
+    [ "$(procs)" -ge 185 ] && break
+  done
+  [ "$(procs)" -ge 185 ] || die "the instance didn't fill up: $(procs) of 200 processes"
   o=$(printf "set heading off feedback off\nselect 'SYSTEM_IN' from dual;\nexit\n" |
       docker exec -i "$C" sqlplus -s -L "system/Lab_Passw0rd1@localhost:1521/FREEPDB1" 2>&1 | grep -o -m1 'SYSTEM_IN\|ORA-[0-9]*' || true)
   [ "$o" != "SYSTEM_IN" ] || die "SYSTEM got in through the listener"
@@ -195,7 +201,7 @@ cmd_dba() {
   hold1=$(printf 'oradebug setmypid\n' | docker exec -i "$C" sqlplus -s -L -prelim "/ as sysdba" 2>&1 || true)
   printf '%s\n' "$hold1" | grep -q 'Statement processed' || die "sqlplus -prelim failed: $hold1"
   ok "sqlplus -prelim / as sysdba still connects (no SQL; oradebug works)"
-  docker kill appsrv1 >/dev/null
+  docker ps -q --filter name='^appsrv' | xargs -r docker kill >/dev/null
   # the local SYSDBA sessions end on their own (they sleep 30 s)
   for _ in $(seq 1 40); do docker exec "$C" pgrep -x sqlplus >/dev/null || break; sleep 1; done
   docker exec "$C" bash -c 'rm -f /tmp/dba*.out'
