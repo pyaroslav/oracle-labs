@@ -1,0 +1,25 @@
+# Oracle AWR compare-periods lab: Oracle Database Free (currently 26ai), one table and two workload shapes, and the
+# AWR Compare Periods report (awrddrpt.sql / DBMS_WORKLOAD_REPOSITORY.AWR_DIFF_REPORT_TEXT). Public image only.
+# On the Free image control_management_pack_access = DIAGNOSTIC+TUNING, so AWR works for learning. In production on
+# Enterprise Edition, AWR requires the licensed Diagnostics Pack.
+services:
+  oracle:
+    image: gvenzl/oracle-free:latest
+    container_name: ora-awr-compare-lab
+    environment:
+      ORACLE_PASSWORD: Lab_Passw0rd1
+      APP_USER: labuser
+      APP_USER_PASSWORD: Lab_Passw0rd1
+    ports:
+      - "${LAB_PORT:-1521}:1521"
+    volumes:
+      - ora-awr-compare-data:/opt/oracle/oradata
+    healthcheck:
+      test: ["CMD", "healthcheck.sh"]
+      interval: 10s
+      timeout: 5s
+      retries: 40
+      start_period: 30s
+
+volumes:
+  ora-awr-compare-data:
