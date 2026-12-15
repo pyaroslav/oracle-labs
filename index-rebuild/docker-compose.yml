@@ -1,0 +1,26 @@
+# Oracle index rebuild lab — one Oracle Database Free container (currently 26ai).
+# Companion to the post "Should You Still Rebuild Oracle Indexes? The Old Rules, Measured on 26ai."
+#
+# Tests the classic rebuild rules (height, % deleted leaf rows) against what they predict: lookup cost, space,
+# and what happens after a rebuild. Then the one shape where an index really does need help (queue-style,
+# left-side deletes) and what COALESCE / SHRINK SPACE COMPACT / REBUILD ONLINE each cost and lock.
+# Deterministic; everything via docker exec.
+services:
+  oracle:
+    image: gvenzl/oracle-free:latest
+    container_name: ora-index-rebuild-lab
+    environment:
+      ORACLE_PASSWORD: Lab_Passw0rd1
+    ports:
+      - "${LAB_PORT:-1521}:1521"
+    volumes:
+      - ora-index-rebuild-data:/opt/oracle/oradata
+    healthcheck:
+      test: ["CMD", "healthcheck.sh"]
+      interval: 10s
+      timeout: 5s
+      retries: 40
+      start_period: 30s
+
+volumes:
+  ora-index-rebuild-data:
