@@ -1,0 +1,33 @@
+# Oracle tns-resolve lab — one Oracle Database Free container (currently 26ai).
+# Companion to the post on ORA-12154 (could not resolve the connect identifier) and ORA-12541 (no listener).
+# Clients run in their own containers on the lab network (same image, which ships SQL*Plus and tnsping), so name
+# resolution, DNS and the "firewall" sit between them and the database, the way they do in real life.
+services:
+  oracle:
+    image: gvenzl/oracle-free:latest
+    container_name: ora-tns-resolve-lab
+    hostname: dbhost
+    environment:
+      ORACLE_PASSWORD: Lab_Passw0rd1
+      APP_USER: app
+      APP_USER_PASSWORD: App_Passw0rd1
+    networks:
+      default:
+        aliases: [dbhost]
+    ports:
+      - "${LAB_PORT:-1521}:1521"
+    volumes:
+      - ora-tns-resolve-data:/opt/oracle/oradata
+    healthcheck:
+      test: ["CMD", "healthcheck.sh"]
+      interval: 10s
+      timeout: 5s
+      retries: 40
+      start_period: 30s
+
+networks:
+  default:
+    name: ora-tns-resolve-net
+
+volumes:
+  ora-tns-resolve-data:
