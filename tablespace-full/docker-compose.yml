@@ -1,0 +1,27 @@
+# Oracle ORA-01653 lab — one Oracle Database Free container (currently 26ai).
+# Companion to the post on ORA-01653 "unable to extend table".
+#
+# Tablespaces that say AUTOEXTEND ON and still fail: MAXSIZE, a full filesystem, the smallfile 32 GB cap, a free-space
+# total that hides the largest free chunk, and RESUMABLE turning the error into a wait. Everything runs via docker exec.
+services:
+  oracle:
+    image: gvenzl/oracle-free:latest
+    container_name: ora-tablespace-full-lab
+    environment:
+      ORACLE_PASSWORD: Lab_Passw0rd1
+    ports:
+      - "${LAB_PORT:-1521}:1521"
+    volumes:
+      - ora-tablespace-full-data:/opt/oracle/oradata
+    tmpfs:
+      # a small filesystem for the "AUTOEXTEND ON, MAXSIZE UNLIMITED, disk full" drill
+      - /u02/smallfs:size=48m,uid=54321,gid=54321,mode=0750
+    healthcheck:
+      test: ["CMD", "healthcheck.sh"]
+      interval: 10s
+      timeout: 5s
+      retries: 40
+      start_period: 30s
+
+volumes:
+  ora-tablespace-full-data:
