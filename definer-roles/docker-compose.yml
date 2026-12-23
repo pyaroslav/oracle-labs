@@ -1,0 +1,21 @@
+# Roles in PL/SQL lab (ORA-01031 / ORA-00942 inside procedures): Oracle Database Free (currently 26ai), public image only.
+services:
+  oracle:
+    image: gvenzl/oracle-free:latest
+    container_name: ora-definer-roles-lab
+    hostname: dbhost
+    environment:
+      ORACLE_PASSWORD: Lab_Passw0rd1
+    ports:
+      - "${LAB_PORT:-1521}:1521"
+    volumes:
+      - ora-definer-roles-data:/opt/oracle/oradata
+    healthcheck:
+      test: ["CMD", "healthcheck.sh"]
+      interval: 10s
+      timeout: 5s
+      retries: 40
+      start_period: 30s
+
+volumes:
+  ora-definer-roles-data:
