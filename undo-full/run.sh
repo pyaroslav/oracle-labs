@@ -133,15 +133,15 @@ cmd_guarantee() {
   printf '   open transactions: %s; undo: %s MB unexpired, %s MB expired\n   update: %s\n' "$(sig "$s" TXNS)" "$(sig "$s" EXT_UNEXPIRED)" "$(s2=$(sig "$s" EXT_EXPIRED); echo "${s2:-0}")" "$(ora "$out" ORA-30036)"
   [ "$(sig "$s" TXNS)" = "0" ] || die "expected no open transactions"
   [ -n "$(ora "$out" ORA-30036)" ] || die "expected even a small update to fail while all undo is unexpired"
-  echo ">> Retrying it every 5 s until the committed undo is older than UNDO_RETENTION (60 s):"
+  echo ">> Retrying it every 5 s until the committed undo expires (UNDO_RETENTION = 60 s; tuned retention now $(sig "$s" TUNED) s):"
   local t0=$SECONDS ok=""
-  while [ $((SECONDS - t0)) -lt 150 ]; do
+  while [ $((SECONDS - t0)) -lt 600 ]; do
     out=$(printf "set feedback on\nupdate t set pad = rpad('g', 200, 'g') where id <= 1000;\nrollback;\nexit\n" | run_app 2>&1 || true)
     printf '%s\n' "$out" | grep -q '1000 rows updated' && { ok=1; break; }
     sleep 5
   done
-  printf '   it worked after %s s\n' $((SECONDS - t0))
-  [ -n "$ok" ] || die "expected the update to work once the undo expired"
+  [ -n "$ok" ] || die "expected the update to work once the undo expired (gave up after $((SECONDS - t0)) s)"
+  printf '   it worked after %s s (tuned retention then: %s s)\n' $((SECONDS - t0)) "$(sig "$(state)" TUNED)"
   echo "alter tablespace $u retention noguarantee;" | pdb_sys > /dev/null
 }
 
