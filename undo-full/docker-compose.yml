@@ -1,0 +1,24 @@
+# Oracle ORA-30036 lab — one Oracle Database Free container (currently 26ai).
+# Companion to the post on ORA-30036 "unable to extend segment in undo tablespace".
+#
+# A small fixed-size undo tablespace in FREEPDB1 (local undo) runs out in the ways production does: a forgotten open
+# transaction, RETENTION GUARANTEE, and the AUTOEXTEND "fix" that leaves a big undo behind. Everything runs via docker exec.
+services:
+  oracle:
+    image: gvenzl/oracle-free:latest
+    container_name: ora-undo-full-lab
+    environment:
+      ORACLE_PASSWORD: Lab_Passw0rd1
+    ports:
+      - "${LAB_PORT:-1521}:1521"
+    volumes:
+      - ora-undo-full-data:/opt/oracle/oradata
+    healthcheck:
+      test: ["CMD", "healthcheck.sh"]
+      interval: 10s
+      timeout: 5s
+      retries: 40
+      start_period: 30s
+
+volumes:
+  ora-undo-full-data:
