@@ -1,0 +1,24 @@
+# Oracle ORA-01950 lab — one Oracle Database Free container (currently 26ai).
+# Companion to the post on ORA-01950 (26ai: "The user X has insufficient quota on tablespace Y").
+#
+# A user that can CREATE TABLE but has no quota, a quota that is taken away later, and the places the error shows up
+# far from the grant: the first INSERT, a Data Pump import, a new partition. Everything runs via docker exec.
+services:
+  oracle:
+    image: gvenzl/oracle-free:latest
+    container_name: ora-tablespace-quota-lab
+    environment:
+      ORACLE_PASSWORD: Lab_Passw0rd1
+    ports:
+      - "${LAB_PORT:-1521}:1521"
+    volumes:
+      - ora-tablespace-quota-data:/opt/oracle/oradata
+    healthcheck:
+      test: ["CMD", "healthcheck.sh"]
+      interval: 10s
+      timeout: 5s
+      retries: 40
+      start_period: 30s
+
+volumes:
+  ora-tablespace-quota-data:
