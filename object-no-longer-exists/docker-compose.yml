@@ -1,0 +1,24 @@
+# Oracle ORA-08103 lab — one Oracle Database Free container (currently 26ai).
+# Companion to the post on ORA-08103 "object no longer exists".
+#
+# A slow reader stops in the middle of a full scan; another session truncates, moves, shrinks, rebuilds or exchanges
+# the object; then the reader carries on. Everything runs via docker exec.
+services:
+  oracle:
+    image: gvenzl/oracle-free:latest
+    container_name: ora-object-no-longer-exists-lab
+    environment:
+      ORACLE_PASSWORD: Lab_Passw0rd1
+    ports:
+      - "${LAB_PORT:-1521}:1521"
+    volumes:
+      - ora-object-no-longer-exists-data:/opt/oracle/oradata
+    healthcheck:
+      test: ["CMD", "healthcheck.sh"]
+      interval: 10s
+      timeout: 5s
+      retries: 40
+      start_period: 30s
+
+volumes:
+  ora-object-no-longer-exists-data:
