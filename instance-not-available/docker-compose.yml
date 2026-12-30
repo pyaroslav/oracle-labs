@@ -1,0 +1,24 @@
+# Oracle ORA-01034 lab — one Oracle Database Free container (currently 26ai).
+# Companion to the post on ORA-01034 / ORA-27101 ("ORACLE not available" while the database is up).
+#
+# The same instance seen through a wrong ORACLE_SID, a different ORACLE_HOME string, the listener, and every startup
+# state, plus a killed PMON. The drills stop and start the instance inside the container; the container keeps running.
+services:
+  oracle:
+    image: gvenzl/oracle-free:latest
+    container_name: ora-instance-not-available-lab
+    environment:
+      ORACLE_PASSWORD: Lab_Passw0rd1
+    ports:
+      - "${LAB_PORT:-1521}:1521"
+    volumes:
+      - ora-instance-not-available-data:/opt/oracle/oradata
+    healthcheck:
+      test: ["CMD", "healthcheck.sh"]
+      interval: 10s
+      timeout: 5s
+      retries: 40
+      start_period: 30s
+
+volumes:
+  ora-instance-not-available-data:
